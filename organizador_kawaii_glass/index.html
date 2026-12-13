@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>✦ VelvetCloud — Organizador Pessoal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Fundo animado com bolhas de vidro, estrelinhas e brilhos -->
+  <div class="bg-ambience" aria-hidden="true">
+    <div class="blob blob-pink-1"></div>
+    <div class="blob blob-purple-1"></div>
+    <div class="blob blob-pink-2"></div>
+    <div class="sparkle-field" id="sparkleField"></div>
+  </div>
+
+  <!-- Camada de partículas/confetes satisfatórios -->
+  <div class="fx-layer" id="fxLayer" aria-hidden="true"></div>
+
+  <!-- Toast animado -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- Modal de Conta e Sincronização -->
+  <div class="modal-backdrop hidden" id="accountModal">
+    <div class="glass-card modal-card pop-in">
+      <div class="modal-header">
+        <div>
+          <span class="pill-badge">✦ Conta & Sync</span>
+          <h2>Mesma Conta no PC e no Celular</h2>
+        </div>
+        <button class="icon-btn bouncy" id="closeAccountBtn" title="Fechar">✕</button>
+      </div>
+      <p class="modal-desc">
+        Para acessar seus mesmos dados no celular e no computador sem perder nada, você pode:
+        <strong>1)</strong> baixar/enviar um <strong>arquivo de sincronização (.json)</strong> ou <strong>código de transferência</strong> entre os dispositivos, ou
+        <strong>2)</strong> conectar um <strong>endpoint/URL de sync</strong> próprio se quiser sincronização automática na nuvem. Tudo funciona no navegador no PC e no celular!
+      </p>
+
+      <div class="account-box">
+        <div class="field-group">
+          <label>Apelido / Perfil da Conta</label>
+          <input type="text" id="profileNameInput" placeholder="Ex.: Starlight / Kaoruko" />
+        </div>
+        <div class="field-group">
+          <label>ID da Conta (para identificar seu pacote)</label>
+          <div class="inline-row">
+            <input type="text" id="accountIdDisplay" readonly />
+            <button class="btn-soft bouncy" id="copyIdBtn">Copiar ID</button>
+          </div>
+        </div>
+        <div class="field-group">
+          <label>URL de Sincronização (opcional — GET/POST JSON)</label>
+          <input type="url" id="syncUrlInput" placeholder="https://seu-servidor-ou-worker/sync" />
+        </div>
+        <div class="inline-row wrap-gap">
+          <button class="btn-primary bouncy" id="saveAccountBtn">Salvar Perfil ✨</button>
+          <button class="btn-purple bouncy" id="pushCloudBtn">Enviar para URL</button>
+          <button class="btn-soft bouncy" id="pullCloudBtn">Baixar da URL</button>
+        </div>
+      </div>
+
+      <hr class="glass-divider" />
+
+      <h3>Transferência Rápida PC ↔ Celular</h3>
+      <div class="inline-row wrap-gap" style="margin-top: 10px;">
+        <button class="btn-primary bouncy" id="exportJsonBtn">⬇ Baixar Backup (.json)</button>
+        <label class="btn-purple bouncy file-label">
+          ⬆ Importar Backup (.json)
+          <input type="file" id="importJsonInput" accept=".json" hidden />
+        </label>
+        <button class="btn-soft bouncy" id="toggleCodeBoxBtn">🔗 Código Portátil</button>
+      </div>
+
+      <div class="code-box hidden" id="portableCodeBox">
+        <textarea id="portableCodeArea" rows="4" placeholder="Cole aqui um código portátil gerado no PC ou celular..."></textarea>
+        <div class="inline-row wrap-gap" style="margin-top: 8px;">
+          <button class="btn-soft bouncy" id="generateCodeBtn">Gerar Código Atual</button>
+          <button class="btn-primary bouncy" id="applyCodeBtn">Aplicar Código</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- App Shell -->
+  <div class="app-shell">
+    <!-- Topbar Glass -->
+    <header class="glass-header float-subtle">
+      <div class="brand-area">
+        <div class="brand-mascot bouncy" id="mascotBtn" title="Clique para ganhar estrelinhas!">✿</div>
+        <div>
+          <div class="brand-title-row">
+            <h1>VelvetCloud</h1>
+            <span class="status-dot" title="Dados salvos localmente"></span>
+            <span class="mini-tag" id="headerProfileBadge">Conta Local</span>
+          </div>
+          <p class="brand-subtitle">Seu cantinho rosa, roxo e branco cheio de brilhos ✨</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div class="mood-meter glass-pill" id="headerMoodPill">
+          <span>✦</span>
+          <span id="headerMoodText">Vibração: Radiante</span>
+        </div>
+        <button class="btn-purple bouncy" id="openAccountBtn">
+          <span>☁</span>
+          <span>Conta & Celular</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Navegação das 5 Abas -->
+    <nav class="glass-nav" aria-label="Abas principais">
+      <button class="nav-tab active bouncy" data-tab="personal">
+        <span class="tab-emoji">✦</span>
+        <span>1. Organização</span>
+      </button>
+      <button class="nav-tab bouncy" data-tab="finance">
+        <span class="tab-emoji">♡</span>
+        <span>2. Finanças</span>
+      </button>
+      <button class="nav-tab bouncy" data-tab="cycle">
+        <span class="tab-emoji">❀</span>
+        <span>3. Ciclo & Bem-Estar</span>
+      </button>
+      <button class="nav-tab bouncy" data-tab="college">
+        <span class="tab-emoji">★</span>
+        <span>4. Faculdade</span>
+      </button>
+      <button class="nav-tab bouncy" data-tab="gym">
+        <span class="tab-emoji">⚡</span>
+        <span>5. Academia</span>
+      </button>
+    </nav>
+
+    <!-- Conteúdo das Abas -->
+    <main class="tabs-stage">
+      <!-- ABA 1: ORGANIZAÇÃO PESSOAL -->
+      <section class="tab-panel active" id="tab-personal">
+        <div class="grid-2">
+          <div class="glass-card">
+            <div class="card-head">
+              <div>
+                <span class="pill-badge">To-Do Diário</span>
+                <h2>Tarefas com Prioridade</h2>
+              </div>
+              <span class="counter-pill" id="taskCounterPill">0 pendentes</span>
+            </div>
+
+            <form class="stack-form" id="taskForm">
+              <div class="inline-row">
+                <input type="text" id="taskTitleInput" placeholder="O que vamos conquistar hoje? ✨" required />
+                <select id="taskPrioritySelect">
+                  <option value="Alta">✦ Alta</option>
+                  <option value="Média" selected>♡ Média</option>
+                  <option value="Baixa">❀ Baixa</option>
+                </select>
+                <button type="submit" class="btn-primary bouncy">+ Add</button>
+              </div>
+            </form>
+
+            <div class="filter-bar">
+              <button class="chip active bouncy" data-task-filter="all">Todas</button>
+              <button class="chip bouncy" data-task-filter="Pendente">Pendentes</button>
+              <button class="chip bouncy" data-task-filter="Concluída">Concluídas</button>
+            </div>
+
+            <div class="scroll-list" id="taskList"></div>
+          </div>
+
+          <div class="stack-col">
+            <div class="glass-card">
+              <div class="card-head">
+                <div>
+                  <span class="pill-badge purple-badge">Foco Semanal</span>
+                  <h2>Metas da Semana</h2>
+                </div>
+                <button class="btn-soft bouncy" id="saveNotesBtn1">Salvar</button>
+              </div>
+              <textarea id="weeklyGoalsInput" rows="4" placeholder="Escreva suas metas brilhantes da semana..."></textarea>
+            </div>
+
+            <div class="glass-card flex-grow">
+              <div class="card-head">
+                <div>
+                  <span class="pill-badge">Bloco Fofo</span>
+                  <h2>Notas Rápidas</h2>
+                </div>
+                <button class="btn-primary bouncy" id="saveNotesBtn2">Salvar Tudo 💾</button>
+              </div>
+              <textarea id="quickNotesInput" rows="8" placeholder="Ideias, lembretes aleatórios, frases que você ama..."></textarea>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ABA 2: FINANÇAS E GASTOS PESSOAIS -->
+      <section class="tab-panel" id="tab-finance">
+        <div class="glass-card summary-banner">
+          <div class="summary-top">
+            <div>
+              <span class="pill-badge">Controle Mensal</span>
+              <h2>Resumo Financeiro</h2>
+            </div>
+            <div class="inline-row">
+              <label for="financeMonthInput" class="inline-label">Mês:</label>
+              <input type="month" id="financeMonthInput" />
+            </div>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi-tile glass-inset bouncy">
+              <span class="kpi-label">Entradas</span>
+              <strong class="kpi-value positive" id="kpiIncome">R$ 0,00</strong>
+            </div>
+            <div class="kpi-tile glass-inset bouncy">
+              <span class="kpi-label">Custos Fixos</span>
+              <strong class="kpi-value purple" id="kpiFixed">R$ 0,00</strong>
+            </div>
+            <div class="kpi-tile glass-inset bouncy">
+              <span class="kpi-label">Total Gasto</span>
+              <strong class="kpi-value negative" id="kpiSpent">R$ 0,00</strong>
+            </div>
+            <div class="kpi-tile glass-inset bouncy">
+              <span class="kpi-label">Saldo Restante</span>
+              <strong class="kpi-value" id="kpiBalance">R$ 0,00</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2 mt-16">
+          <div class="stack-col">
+            <div class="glass-card">
+              <div class="card-head">
+                <div>
+                  <span class="pill-badge">Lançamentos</span>
+                  <h2>Entrada ou Saída Variável</h2>
+                </div>
+              </div>
+              <form class="stack-form" id="txForm">
+                <div class="grid-2-tight">
+                  <select id="txTypeSelect">
+                    <option value="Saída">♡ Saída (Gasto)</option>
+                    <option value="Entrada">✦ Entrada (Renda)</option>
+                  </select>
+                  <select id="txCategorySelect">
+                    <option value="Mimos & Rosa">Mimos & Rosa</option>
+                    <option value="Alimentação">Alimentação</option>
+                    <option value="Transporte">Transporte</option>
+                    <option value="Moradia">Moradia</option>
+                    <option value="Lazer">Lazer</option>
+                    <option value="Saúde & Bem-Estar">Saúde & Bem-Estar</option>
+                    <option value="Faculdade">Faculdade</option>
+                    <option value="Salário / Renda">Salário / Renda</option>
+                    <option value="Outros">Outros</option>
+                  </select>
+                </div>
+                <div class="grid-2-tight">
+                  <input type="number" step="0.01" min="0.01" id="txAmountInput" placeholder="Valor (ex.: 45.90)" required />
+                  <input type="date" id="txDateInput" required />
+                </div>
+                <input type="text" id="txDescInput" placeholder="Descrição (ex.: café da tarde, livro...)" />
+                <button type="submit" class="btn-primary bouncy">Adicionar Lançamento ✨</button>
+              </form>
+              <div class="scroll-list compact-scroll mt-12" id="txList"></div>
+            </div>
+
+            <div class="glass-card">
+              <div class="card-head">
+                <div>
+                  <span class="pill-badge purple-badge">Recorrentes</span>
+                  <h2>Custos Fixos Mensais</h2>
+                </div>
+              </div>
+              <form class="stack-form" id="fixedCostForm">
+                <div class="grid-2-tight">
+                  <input type="text" id="fcNameInput" placeholder="Ex.: Internet, Streaming" required />
+                  <input type="number" step="0.01" min="0.01" id="fcAmountInput" placeholder="Valor mensal" required />
+                </div>
+                <div class="grid-2-tight">
+                  <select id="fcCategorySelect">
+                    <option value="Moradia">Moradia</option>
+                    <option value="Contas">Contas</option>
+                    <option value="Assinaturas">Assinaturas</option>
+                    <option value="Saúde">Saúde</option>
+                    <option value="Outros">Outros</option>
+                  </select>
+                  <input type="number" min="1" max="31" id="fcDayInput" placeholder="Dia venc. (1-31)" value="10" required />
+                </div>
+                <button type="submit" class="btn-purple bouncy">Salvar Custo Fixo</button>
+              </form>
+              <div class="scroll-list compact-scroll mt-12" id="fixedCostList"></div>
+            </div>
+          </div>
+
+          <div class="stack-col">
+            <div class="glass-card">
+              <div class="card-head">
+                <div>
+                  <span class="pill-badge">Visual</span>
+                  <h2>Gastos por Categoria</h2>
+                </div>
+              </div>
+              <div class="bar-chart-box" id="categoryChart"></div>
+            </div>
+
+            <div class="glass-card flex-grow">
+              <div class="card-head">
+                <div>
+                  <span class="pill-badge purple-badge">Histórico</span>
+                  <h2>Comparativo Mensal (6 Meses)</h2>
+                </div>
+              </div>
+              <div class="monthly-comp-box" id="monthlyCompChart"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ABA 3: CALENDÁRIO MENSTRUAL E BEM-ESTAR -->
+      <section class="tab-panel" id="tab-cycle">
+        <div class="grid-2">
+          <div class="glass-card">
+            <div class="card-head">
+              <div>
+                <span class="pill-badge">Ciclo & Cuidado</span>
+                <h2 id="cycleMonthTitle">Calendário Menstrual</h2>
+              </div>
+              <div class="inline-row">
+                <button class="icon-btn bouncy" id="prevCycleMonthBtn" title="Mês anterior">◀</button>
+                <button class="btn-soft bouncy" id="todayCycleBtn">Hoje</button>
+                <button class="icon-btn bouncy" id="nextCycleMonthBtn" title="Próximo mês">▶</button>
+              </div>
+            </div>
+
+            <div class="legend-strip">
+              <span><i class="dot start-dot"></i> Início/Fim</span>
+              <span><i class="dot flow-dot"></i> Em fluxo</span>
+              <span><i class="dot sym-dot"></i> Sintoma/Humor</span>
+            </div>
+
+            <div class="weekdays-row" id="cycleWeekdays"></div>
+            <div class="calendar-grid" id="cycleCalendarGrid"></div>
+          </div>
+
+          <div class="stack-col">
+            <div class="glass-card">
+              <div class="card-head">
+                <div>
+                  <span class="pill-badge">Diário do Dia</span>
+                  <h2 id="selectedCycleDayTitle">Selecione um dia</h2>
+                </div>
+              </div>
+
+              <form class="stack-form" id="cycleDayForm">
+                <div class="toggle-grid">
+                  <label class="glass-check bouncy">
+                    <input type="checkbox" id="cycleStartCheck" />
+                    <span>Início menstruação</span>
+                  </label>
+                  <label class="glass-check bouncy">
+                    <input type="checkbox" id="cycleEndCheck" />
+                    <span>Fim menstruação</span>
+                  </label>
+                  <label class="glass-check bouncy">
+                    <input type="checkbox" id="cycleFlowActiveCheck" />
+                    <span>Em fluxo</span>
+                  </label>
+                </div>
+
+                <div class="grid-2-tight">
+                  <div class="field-group">
+                    <label>Fluxo</label>
+                    <select id="cycleFlowSelect">
+                      <option value="">—</option>
+                      <option value="Leve">Leve</option>
+                      <option value="Moderado">Moderado</option>
+                      <option value="Intenso">Intenso</option>
+                    </select>
+                  </div>
+                  <div class="field-group">
+                    <label>Humor</label>
+                    <select id="cycleMoodSelect">
+                      <option value="">—</option>
+                      <option value="Radiante">✦ Radiante</option>
+                      <option value="Estável">♡ Estável</option>
+                      <option value="Sensível">❀ Sensível</option>
+                      <option value="Irritada">⚡ Irritada</option>
+                      <option value="Ansiosa">☁ Ansiosa</option>
+                      <option value="Cansada">☾ Cansada</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="field-group">
+                  <label>Sintomas Físicos & Emocionais</label>
+                  <div class="chips-wrap" id="symptomChipsWrap"></div>
+                  <input type="text" id="customSymptomInput" placeholder="Outro sintoma (opcional, ex.: enxaqueca)" />
+                </div>
+
+                <div class="field-group">
+                  <label>Anotação do dia</label>
+                  <input type="text" id="cycleNoteInput" placeholder="Como seu corpo e mente estão hoje?" />
+                </div>
+
+                <button type="submit" class="btn-primary bouncy">Salvar Registro do Dia ❀</button>
+              </form>
+            </div>
+
+            <div class="glass-card">
+              <div class="card-head">
+                <div>
+                  <span class="pill-badge purple-badge">Inteligência Local</span>
+                  <h2>Relatórios e Padrões Automáticos</h2>
+                </div>
+              </div>
+              <div class="insights-list" id="cycleInsightsList"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ABA 4: FACULDADE -->
+      <section class="tab-panel" id="tab-college">
+        <div class="glass-card">
+          <div class="card-head">
+            <div>
+              <span class="pill-badge purple-badge">Vida Acadêmica</span>
+              <h2>Provas, Trabalhos e Lembretes</h2>
+            </div>
+            <span class="counter-pill" id="collegeCounterPill">0 itens</span>
+          </div>
+
+          <form class="college-form" id="collegeForm">
+            <input type="text" id="collegeSubjectInput" placeholder="Matéria (ex.: Cálculo, Direito)" required />
+            <select id="collegeTypeSelect">
+              <option value="Prova">★ Prova</option>
+              <option value="Trabalho/Lição">✦ Trabalho/Lição</option>
+              <option value="Lembrete">♡ Lembrete</option>
+            </select>
+            <input type="text" id="collegeTitleInput" placeholder="Título ou conteúdo..." required />
+            <input type="date" id="collegeDateInput" required />
+            <button type="submit" class="btn-purple bouncy">+ Adicionar</button>
+          </form>
+
+          <div class="scroll-list mt-16" id="collegeList"></div>
+        </div>
+      </section>
+
+      <!-- ABA 5: TREINO DE ACADEMIA -->
+      <section class="tab-panel" id="tab-gym">
+        <div class="grid-2">
+          <div class="glass-card">
+            <div class="card-head">
+              <div>
+                <span class="pill-badge">Planejamento</span>
+                <h2>Ficha Semanal (Seg a Dom)</h2>
+              </div>
+            </div>
+            <div class="workout-days-list" id="workoutPlanList"></div>
+          </div>
+
+          <div class="stack-col">
+            <!-- Barra de Alegria / Motivação (0% a 100% com 5 treinos) -->
+            <div class="glass-card joy-card" id="joyCard">
+              <div class="card-head">
+                <div>
+                  <span class="pill-badge">Gamificação</span>
+                  <h2>Barra de Alegria / Motivação</h2>
+                </div>
+                <span class="joy-percent-badge" id="joyPercentBadge">0%</span>
+              </div>
+              <p class="joy-message" id="joyMessageText">0/5 treinos na semana — Barra vazia! Vamos começar com brilho?</p>
+              <div class="joy-track">
+                <div class="joy-fill" id="joyBarFill" style="width: 0%;"></div>
+              </div>
+              <div class="joy-steps">
+                <span>0%</span>
+                <span>20%</span>
+                <span>40%</span>
+                <span>60%</span>
+                <span>80%</span>
+                <span>100% ★</span>
+              </div>
+            </div>
+
+            <!-- Calendário de Frequência -->
+            <div class="glass-card flex-grow">
+              <div class="card-head">
+                <div>
+                  <span class="pill-badge purple-badge">Frequência</span>
+                  <h2 id="gymMonthTitle">Calendário de Treinos</h2>
+                </div>
+                <div class="inline-row">
+                  <button class="icon-btn bouncy" id="prevGymMonthBtn">◀</button>
+                  <button class="icon-btn bouncy" id="nextGymMonthBtn">▶</button>
+                </div>
+              </div>
+              <div class="weekdays-row" id="gymWeekdays"></div>
+              <div class="calendar-grid compact-cal" id="gymCalendarGrid"></div>
+              <button class="btn-primary bouncy mt-12 full-w" id="toggleGymDayBtn">Marcar treino</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
